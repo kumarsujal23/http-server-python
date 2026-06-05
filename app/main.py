@@ -24,7 +24,7 @@ def main():
                 if l.startswith("User-Agent: "):
                     user = l
                     break  
-            agent = user.split(": ")[1] 
+            agent = user.split(":", 1)[1].strip()
             response = f"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {len(agent)}\r\n\r\n{agent}"
         else:
             response = "HTTP/1.1 404 Not Found\r\n\r\n"
