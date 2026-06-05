@@ -16,8 +16,16 @@ def main():
         if path == "/":
             response = "HTTP/1.1 200 OK\r\n\r\n"
         elif path.startswith("/echo/"):
-            echo_text = path[len("/echo/"):]
+            echo_text = path[len("/echo/"):]  
             response = f"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {len(echo_text)}\r\n\r\n{echo_text}"    
+        elif path.startswith("/user-agent"): 
+            line= response.splitlines('\r\n')
+            for l in line:
+                if l.startswith("User-Agent: "):
+                    user = l
+                    break  
+            agent = user.split(": ")[1] 
+            response = f"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {len(agent)}\r\n\r\n{agent}"
         else:
             response = "HTTP/1.1 404 Not Found\r\n\r\n"
         client_socket.sendall(response.encode())
