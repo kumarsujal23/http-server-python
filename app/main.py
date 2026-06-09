@@ -20,7 +20,7 @@ def handle_client(client_socket,directory):
                 break  
         agent = user.split(":", 1)[1].strip()
         response = f"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {len(agent)}\r\n\r\n{agent}"
-    elif path.startswith("/file/"):    
+    elif path.startswith("/files/"):    
         filename = path[len("/files/"):]
         file_path = os.path.join(directory, filename)
         if os.path.exists(file_path):
