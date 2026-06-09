@@ -18,19 +18,29 @@ def handle_client(client_socket,directory):
             if line.startswith("Accept-Encoding: "):
                 accept_encoding = line.split(":", 1)[1].strip()
                 break
+        connection_close = False
+        for line in response.splitlines('\r\n'):
+            if line.startswith("Connection: "):
+                connection_value = line.split(":", 1)[1].strip().lower()
+                if connection_value == "close":
+                    connection_close = True
+        connection_header = ""
+        if connection_close:
+            connection_header = "Connection: close\r\n"           
         if path == "/":
-            response = "HTTP/1.1 200 OK\r\n\r\n"
+            response = f"HTTP/1.1 200 OK\r\n{connection_header}\r\n"
         elif path.startswith("/echo/"):
             echo_text = path[len("/echo/"):]  
             if "gzip" in accept_encoding:
                 echo_bytes = echo_text.encode()
                 compressed_echo = gzip.compress(echo_bytes)
-                response = f"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Encoding: gzip\r\nContent-Length: {len(compressed_echo)}\r\n\r\n"    
+                response = f"HTTP/1.1 200 OK\r\n{connection_header}Content-Type: text/plain\r\nContent-Encoding: gzip\r\nContent-Length: {len(compressed_echo)}\r\n\r\n"    
                 client_socket.sendall(response.encode()+compressed_echo)
-                
-
+                if connection_close:
+                    break
+                continue
             else:
-                response = f"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {len(echo_text)}\r\n\r\n{echo_text}"     
+                response = f"HTTP/1.1 200 OK\r\n{connection_header}Content-Type: text/plain\r\nContent-Length: {len(echo_text)}\r\n\r\n{echo_text}"     
         elif path.startswith("/user-agent"): 
             line= response.splitlines('\r\n')
             for l in line:
@@ -38,7 +48,7 @@ def handle_client(client_socket,directory):
                     user = l
                     break  
             agent = user.split(":", 1)[1].strip()
-            response = f"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {len(agent)}\r\n\r\n{agent}"
+            response = f"HTTP/1.1 200 OK\r\n{connection_header}Content-Type: text/plain\r\nContent-Length: {len(agent)}\r\n\r\n{agent}"
         elif path.startswith("/files/"):    
             filename = path[len("/files/"):]
             file_path = os.path.join(directory, filename)
@@ -46,21 +56,23 @@ def handle_client(client_socket,directory):
                 if os.path.exists(file_path):
                     with open(file_path, "r") as f:
                         content = f.read()
-                    response = f"HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {len(content)}\r\n\r\n{content}"
+                    response = f"HTTP/1.1 200 OK\r\n{connection_header}Content-Type: application/octet-stream\r\nContent-Length: {len(content)}\r\n\r\n{content}"
                     client_socket.sendall(response.encode())
                     
                 else:
-                    response = "HTTP/1.1 404 Not Found\r\n\r\n" 
+                    response = f"HTTP/1.1 404 Not Found\r\n{connection_header}\r\n" 
             elif method == "POST":
                 
                 headers, body = response.split("\r\n\r\n", 1)
                 with open(file_path, "wb") as f:
                     f.write(body.encode())
-                response = "HTTP/1.1 201 Created\r\n\r\n"    
+                response = f"HTTP/1.1 201 Created\r\n{connection_header}\r\n"    
 
         else:
-            response = "HTTP/1.1 404 Not Found\r\n\r\n"
+            response = f"HTTP/1.1 404 Not Found\r\n{connection_header}\r\n"
         client_socket.sendall(response.encode())
+        if connection_close:
+            break
     client_socket.close()    
         
 def main():
