@@ -20,7 +20,11 @@ def handle_client(client_socket,directory):
         if "gzip" in accept_encoding:
             echo_bytes = echo_text.encode()
             compressed_echo = gzip.compress(echo_bytes)
-            response = f"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Encoding: gzip\r\nContent-Length: {len(compressed_echo)}\r\n\r\n{compressed_echo}"    
+            response = f"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Encoding: gzip\r\nContent-Length: {len(compressed_echo)}\r\n\r\n"    
+            client_socket.sendall(response.encode()+compressed_echo)
+            client_socket.close()
+            return
+
         else:
             response = f"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {len(echo_text)}\r\n\r\n{echo_text}"     
     elif path.startswith("/user-agent"): 
