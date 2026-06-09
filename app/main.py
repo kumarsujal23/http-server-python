@@ -2,6 +2,7 @@ import socket  # noqa: F401
 import threading  
 import os
 import sys
+import gzip
 
 def handle_client(client_socket,directory):
     response=client_socket.recv(1024).decode()
@@ -17,7 +18,9 @@ def handle_client(client_socket,directory):
     elif path.startswith("/echo/"):
         echo_text = path[len("/echo/"):]  
         if "gzip" in accept_encoding:
-            response = f"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Encoding: gzip\r\nContent-Length: {len(echo_text)}\r\n\r\n{echo_text}"    
+            echo_bytes = echo_text.encode()
+            compressed_echo = gzip.compress(echo_bytes)
+            response = f"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Encoding: gzip\r\nContent-Length: {len(compressed_echo)}\r\n\r\n{compressed_echo}"    
         else:
             response = f"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {len(echo_text)}\r\n\r\n{echo_text}"     
     elif path.startswith("/user-agent"): 
