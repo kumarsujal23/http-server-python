@@ -23,15 +23,23 @@ def handle_client(client_socket,directory):
     elif path.startswith("/files/"):    
         filename = path[len("/files/"):]
         file_path = os.path.join(directory, filename)
-        if os.path.exists(file_path):
-            with open(file_path, "r") as f:
-                content = f.read()
-            response = f"HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {len(content)}\r\n\r\n{content}"
-            client_socket.sendall(response.encode())
-            client_socket.close()
-            return
-        else:
-            response = "HTTP/1.1 404 Not Found\r\n\r\n" 
+        if method == "GET":
+            if os.path.exists(file_path):
+                with open(file_path, "r") as f:
+                    content = f.read()
+                response = f"HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {len(content)}\r\n\r\n{content}"
+                client_socket.sendall(response.encode())
+                client_socket.close()
+                return
+            else:
+                response = "HTTP/1.1 404 Not Found\r\n\r\n" 
+        elif method == "POST":
+            
+            headers, body = response.split("\r\n\r\n", 1)
+            with open(file_path, "wb") as f:
+                f.write(body.encode())
+            response = "HTTP/1.1 201 Created\r\n\r\n"    
+
     else:
         response = "HTTP/1.1 404 Not Found\r\n\r\n"
     client_socket.sendall(response.encode())
