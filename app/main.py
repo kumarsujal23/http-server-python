@@ -7,11 +7,19 @@ def handle_client(client_socket,directory):
     response=client_socket.recv(1024).decode()
     request_line = response.splitlines('\r\n')[0]
     method, path, version = request_line.split()
+    accept_encoding =""
+    for line in response.splitlines('\r\n'):
+        if line.startswith("Accept-Encoding: "):
+            accept_encoding = line.split(":", 1)[1].strip()
+            break
     if path == "/":
         response = "HTTP/1.1 200 OK\r\n\r\n"
     elif path.startswith("/echo/"):
         echo_text = path[len("/echo/"):]  
-        response = f"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {len(echo_text)}\r\n\r\n{echo_text}"    
+        if "gzip" in accept_encoding:
+            response = f"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Encoding: gzip\r\nContent-Length: {len(echo_text)}\r\n\r\n{echo_text}"    
+        else:
+            response = f"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {len(echo_text)}\r\n\r\n{echo_text}"     
     elif path.startswith("/user-agent"): 
         line= response.splitlines('\r\n')
         for l in line:
